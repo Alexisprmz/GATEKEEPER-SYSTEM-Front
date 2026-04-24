@@ -18,28 +18,21 @@ function App() {
           const response = await fetch(
             `${API_URL}/verificar-estatus/${encodeURIComponent(email)}`
           )
-
           const data = await response.json()
 
-          if (!response.ok) {
-            setError(data.error || 'No se pudo consultar el estatus')
-            clearInterval(intervalId)
-            return
-          }
+          if (!response.ok) return 
 
-          const nuevoEstatus = data?.data?.estatus
+          const nuevoEstatus = data?.data?.estatus || data?.estatus
 
           if (nuevoEstatus) {
-            setEstatus(nuevoEstatus)
-
-            if (nuevoEstatus === 'Aceptado' || nuevoEstatus === 'Rechazado') {
+            console.log("Estatus actual de la DB:", nuevoEstatus)
+            if (nuevoEstatus !== 'Procesando') {
+              setEstatus(nuevoEstatus)
               clearInterval(intervalId)
             }
           }
         } catch (err) {
           console.error('Error en polling:', err)
-          setError('Error al consultar el estatus')
-          clearInterval(intervalId)
         }
       }, 5000)
     }
@@ -52,6 +45,11 @@ function App() {
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError(null)
+    const dominioPermitido = "@itses.edu.mx";
+    if (!email.toLowerCase().endsWith(dominioPermitido)) {
+      setError("Correo no válido. Debe usar su cuenta institucional @itses.edu.mx");
+      return;
+    }
 
     try {
       const response = await fetch(`${API_URL}/solicitar-acceso`, {
